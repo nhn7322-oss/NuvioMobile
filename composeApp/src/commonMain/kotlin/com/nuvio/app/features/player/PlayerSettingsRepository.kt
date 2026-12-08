@@ -766,10 +766,11 @@ object PlayerSettingsRepository {
     }
 
     fun setStreamLinkSafetyCheckerEnabled(enabled: Boolean) {
+        ensureLoaded()
         if (streamLinkSafetyCheckerEnabled == enabled) return
         streamLinkSafetyCheckerEnabled = enabled
+        publish()
         PlayerSettingsStorage.saveStreamLinkSafetyCheckerEnabled(enabled)
-        publishState()
     }
 
     fun setStreamReuseLastLinkCacheHours(hours: Int) {

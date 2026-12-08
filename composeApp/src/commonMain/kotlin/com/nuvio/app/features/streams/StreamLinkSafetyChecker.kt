@@ -291,7 +291,7 @@ internal object StreamLinkSafetyChecker {
                 followRedirects = true,
                 maxResponseBodyBytes = 16384,
             )
-            response.status == 200 && response.body.contains(""query_status":"ok"")
+            response.status == 200 && response.body.contains(""" "query_status":"ok" """.trim())
         } catch (_: Exception) {
             false
         }
