@@ -18,6 +18,13 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
+      - name: Create local.properties
+        run: |
+          if [ -f local.properties.example ]; then
+            grep -v '^sdk.dir=' local.properties.example > local.properties || true
+          fi
+          echo "sdk.dir=$ANDROID_HOME" >> local.properties
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
