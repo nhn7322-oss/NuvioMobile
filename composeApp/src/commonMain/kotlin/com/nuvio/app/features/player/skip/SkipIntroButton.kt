@@ -165,6 +165,7 @@ private fun skipLabel(type: String?, skipsToPostCredits: Boolean): String =
             if (skipsToPostCredits) Res.string.player_skip_to_post_credits else Res.string.player_skip_outro,
         )
         "recap" -> stringResource(Res.string.player_skip_recap)
+        "explicit", "nudity", "sex", "sexual", "nsfw" -> "Skip Explicit Scene"
         "movie-credits" -> stringResource(
             if (skipsToPostCredits) Res.string.player_skip_to_post_credits else Res.string.player_skip_movie_credits,
         )

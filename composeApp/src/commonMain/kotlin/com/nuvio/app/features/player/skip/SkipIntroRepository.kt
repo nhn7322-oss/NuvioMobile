@@ -14,23 +14,34 @@ object SkipIntroRepository {
     private val introDbConfigured: Boolean
         get() = IntroDbConfig.URL.isNotBlank()
 
+    private fun isExplicitAutoSkipEnabled(): Boolean =
+        AutoSkipSegmentType.EXPLICIT in PlayerSettingsRepository.uiState.value.autoSkipSegmentTypes
+
     suspend fun getMovieSkipIntervals(
         contentId: String?,
         videoId: String?,
         requireSkipIntroEnabled: Boolean = true,
-    ): List<SkipInterval> {
-        if (!introDbConfigured ||
+    ): List<SkipInterval> = coroutineScope {
+        val explicitEnabled = isExplicitAutoSkipEnabled()
+        if ((!introDbConfigured && !explicitEnabled) ||
             (requireSkipIntroEnabled && !PlayerSettingsRepository.uiState.value.skipIntroEnabled)
-        ) return emptyList()
+        ) return@coroutineScope emptyList()
         val imdbId = resolveMovieSkipImdbId(
             contentId, videoId,
             resolveTmdb = { TmdbService.tmdbToImdb(it, "movie") },
             resolveAnime = { source, id -> SimklIdResolver.resolveIds(source, id)?.imdb },
-        ) ?: return emptyList()
-        val cacheKey = "movie:$imdbId"
-        cache[cacheKey]?.let { return it }
-        val data = SkipIntroApi.getIntroDbMovieSegments(imdbId) ?: return emptyList()
-        return data.movieSkipIntervals().also { cache[cacheKey] = it }
+        ) ?: return@coroutineScope emptyList()
+        val cacheKey = "movie:$imdbId:$explicitEnabled"
+        cache[cacheKey]?.let { return@coroutineScope it }
+        val introDbDeferred = async {
+            if (introDbConfigured) SkipIntroApi.getIntroDbMovieSegments(imdbId)?.movieSkipIntervals().orEmpty()
+            else emptyList()
+        }
+        val explicitDeferred = async {
+            if (explicitEnabled) ExplicitSkipProvider.fetchMovieIntervals(imdbId) else emptyList()
+        }
+        return@coroutineScope (introDbDeferred.await() + explicitDeferred.await())
+            .also { cache[cacheKey] = it }
     }
 
     suspend fun getSkipIntervals(
@@ -69,11 +80,15 @@ object SkipIntroRepository {
         val animeSkipDeferred = async {
             if (anilistId != null) fetchFromAnimeSkip(anilistId, animeEpisode, season = null) else emptyList()
         }
+        val explicitDeferred = async {
+            if (isExplicitAutoSkipEnabled()) ExplicitSkipProvider.fetchEpisodeIntervals(imdbId, season, episode) else emptyList()
+        }
 
         return@coroutineScope mergeByPriority(
             introDbDeferred.await(),
             aniSkipDeferred.await(),
             animeSkipDeferred.await(),
+            explicitDeferred.await(),
         ).also { cache[cacheKey] = it }
     }
 
@@ -174,13 +189,18 @@ object SkipIntroRepository {
 
     private fun mergeByPriority(vararg providerResults: List<SkipInterval>): List<SkipInterval> {
         val chosen = LinkedHashMap<String, SkipInterval>()
+        val explicitList = mutableListOf<SkipInterval>()
         for (result in providerResults) {
             for (interval in result) {
                 val category = segmentCategory(interval.type) ?: continue
-                if (category !in chosen) chosen[category] = interval
+                if (category == "explicit") {
+                    explicitList.add(interval)
+                } else if (category !in chosen) {
+                    chosen[category] = interval
+                }
             }
         }
-        return chosen.values.toList()
+        return chosen.values.toList() + explicitList
     }
 
     private suspend fun fetchFromIntroDb(imdbId: String, season: Int, episode: Int): List<SkipInterval> {
@@ -373,5 +393,6 @@ internal fun segmentCategory(type: String): String? = when (type.lowercase()) {
     "intro", "op", "mixed-op" -> "opening"
     "outro", "ed", "mixed-ed", "credits", "ending" -> "ending"
     "recap" -> "recap"
+    "explicit", "nudity", "sex", "sexual", "nsfw" -> "explicit"
     else -> null
 }

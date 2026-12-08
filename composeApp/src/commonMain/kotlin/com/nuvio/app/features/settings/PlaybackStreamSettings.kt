@@ -75,6 +75,14 @@ internal fun PlaybackStreamSettings(
         ) {
             SettingsGroup(isTablet = isTablet) {
                 SettingsSwitchRow(
+                    title = "Streaming link safety checker",
+                    description = "Check HTTPS encryption, P2P IP exposure, redirects, and malware hosts on stream cards",
+                    checked = settings.streamLinkSafetyCheckerEnabled,
+                    isTablet = isTablet,
+                    onCheckedChange = PlayerSettingsRepository::setStreamLinkSafetyCheckerEnabled,
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
                     title = stringResource(Res.string.settings_playback_reuse_last_link),
                     description = stringResource(Res.string.settings_playback_reuse_last_link_description),
                     checked = settings.streamReuseLastLinkEnabled,

@@ -64,6 +64,7 @@ internal fun autoSkipSelectionSummary(selectedTypes: Set<AutoSkipSegmentType>): 
         if (AutoSkipSegmentType.RECAP in selectedTypes) add(recapLabel)
         if (AutoSkipSegmentType.OUTRO in selectedTypes) add(outroLabel)
         if (AutoSkipSegmentType.MOVIE_CREDITS in selectedTypes) add(movieCreditsLabel)
+        if (AutoSkipSegmentType.EXPLICIT in selectedTypes) add("Explicit scenes")
     }.joinToString(", ")
 }
 
@@ -73,6 +74,7 @@ private fun autoSkipTypeLabel(segmentType: AutoSkipSegmentType): String = when (
     AutoSkipSegmentType.RECAP -> stringResource(Res.string.settings_playback_auto_skip_recap)
     AutoSkipSegmentType.OUTRO -> stringResource(Res.string.settings_playback_auto_skip_outro)
     AutoSkipSegmentType.MOVIE_CREDITS -> stringResource(Res.string.settings_playback_auto_skip_movie_credits)
+    AutoSkipSegmentType.EXPLICIT -> "Explicit scenes"
 }
 
 @Composable
@@ -81,4 +83,5 @@ private fun autoSkipTypeDescription(segmentType: AutoSkipSegmentType): String = 
     AutoSkipSegmentType.RECAP -> stringResource(Res.string.settings_playback_auto_skip_recap_description)
     AutoSkipSegmentType.OUTRO -> stringResource(Res.string.settings_playback_auto_skip_outro_description)
     AutoSkipSegmentType.MOVIE_CREDITS -> stringResource(Res.string.settings_playback_auto_skip_movie_credits_description)
+    AutoSkipSegmentType.EXPLICIT -> "Automatically skip explicit or sexual scenes using community timestamps"
 }

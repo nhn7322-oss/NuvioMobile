@@ -1,0 +1,33 @@
+name: Build Custom Nuvio APK
+
+on:
+  push:
+    branches: [ main, cmp-rewrite ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Full Debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:assembleFullDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nuvio-Custom-Full-Debug
+          path: "**/build/outputs/apk/full/debug/*.apk"

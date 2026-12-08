@@ -142,6 +142,8 @@ internal expect object PlayerSettingsStorage {
     fun loadStreamAutoPlaySelectedAddons(): Set<String>?
     fun saveStreamAutoPlaySelectedAddons(addons: Set<String>)
     fun loadStreamAutoPlaySelectedPlugins(): Set<String>?
+    fun loadStreamLinkSafetyCheckerEnabled(): Boolean?
+    fun saveStreamLinkSafetyCheckerEnabled(enabled: Boolean)
     fun saveStreamAutoPlaySelectedPlugins(plugins: Set<String>)
     fun loadStreamAutoPlayRegex(): String?
     fun saveStreamAutoPlayRegex(regex: String)

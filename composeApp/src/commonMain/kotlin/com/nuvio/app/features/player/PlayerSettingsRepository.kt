@@ -53,6 +53,7 @@ data class PlayerSettingsUiState(
     val subtitleStyle: SubtitleStyleState = SubtitleStyleState.DEFAULT,
     val assSubtitleStyle: SubtitleStyleState = SubtitleStyleState.DEFAULT,
     val streamReuseLastLinkEnabled: Boolean = false,
+    val streamLinkSafetyCheckerEnabled: Boolean = true,
     val streamReuseLastLinkCacheHours: Int = 24,
     val androidPlaybackEngine: AndroidPlaybackEngine = AndroidPlaybackEngine.ExoPlayer,
     val autoSwitchPlaybackEngineOnError: Boolean = true,
@@ -172,6 +173,7 @@ object PlayerSettingsRepository {
     private var subtitleStyle = SubtitleStyleState.DEFAULT
     private var assSubtitleStyle = SubtitleStyleState.DEFAULT
     private var streamReuseLastLinkEnabled = false
+    private var streamLinkSafetyCheckerEnabled = true
     private var streamReuseLastLinkCacheHours = 24
     private var androidPlaybackEngine = AndroidPlaybackEngine.ExoPlayer
     private var autoSwitchPlaybackEngineOnError = true
@@ -278,6 +280,7 @@ object PlayerSettingsRepository {
         subtitleStyle = SubtitleStyleState.DEFAULT
         assSubtitleStyle = SubtitleStyleState.DEFAULT
         streamReuseLastLinkEnabled = false
+        streamLinkSafetyCheckerEnabled = true
         streamReuseLastLinkCacheHours = 24
         androidPlaybackEngine = AndroidPlaybackEngine.ExoPlayer
         autoSwitchPlaybackEngineOnError = true
@@ -411,6 +414,7 @@ object PlayerSettingsRepository {
         )
         assSubtitleStyle = decodeAssSubtitleStyle(PlayerSettingsStorage.loadAssSubtitleStyle())
         streamReuseLastLinkEnabled = PlayerSettingsStorage.loadStreamReuseLastLinkEnabled() ?: false
+        streamLinkSafetyCheckerEnabled = PlayerSettingsStorage.loadStreamLinkSafetyCheckerEnabled() ?: true
         streamReuseLastLinkCacheHours = PlayerSettingsStorage.loadStreamReuseLastLinkCacheHours() ?: 24
         androidPlaybackEngine = PlayerSettingsStorage.loadAndroidPlaybackEngine()
             ?.let { runCatching { AndroidPlaybackEngine.valueOf(it) }.getOrNull() }
@@ -759,6 +763,13 @@ object PlayerSettingsRepository {
         streamReuseLastLinkEnabled = enabled
         publish()
         PlayerSettingsStorage.saveStreamReuseLastLinkEnabled(enabled)
+    }
+
+    fun setStreamLinkSafetyCheckerEnabled(enabled: Boolean) {
+        if (streamLinkSafetyCheckerEnabled == enabled) return
+        streamLinkSafetyCheckerEnabled = enabled
+        PlayerSettingsStorage.saveStreamLinkSafetyCheckerEnabled(enabled)
+        publishState()
     }
 
     fun setStreamReuseLastLinkCacheHours(hours: Int) {
@@ -1129,6 +1140,7 @@ object PlayerSettingsRepository {
         autoSkipSegmentTypes = updated
         publish()
         PlayerSettingsStorage.saveAutoSkipSegmentTypes(updated.mapTo(linkedSetOf()) { it.storedValue })
+        com.nuvio.app.features.player.skip.SkipIntroRepository.clearCache()
     }
 
     fun setAnimeSkipEnabled(enabled: Boolean) {
@@ -1467,6 +1479,7 @@ object PlayerSettingsRepository {
                 showOnlyPreferredLanguages = subtitleStyle.showOnlyPreferredLanguages,
             ),
             streamReuseLastLinkEnabled = streamReuseLastLinkEnabled,
+            streamLinkSafetyCheckerEnabled = streamLinkSafetyCheckerEnabled,
             streamReuseLastLinkCacheHours = streamReuseLastLinkCacheHours,
             androidPlaybackEngine = androidPlaybackEngine,
             autoSwitchPlaybackEngineOnError = autoSwitchPlaybackEngineOnError,

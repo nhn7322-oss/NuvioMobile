@@ -28,8 +28,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.features.player.PlayerSettingsRepository
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +75,20 @@ internal fun StreamCard(
     currentLabel: String? = null,
     outlined: Boolean = false,
 ) {
+    val playerSettings by PlayerSettingsRepository.uiState.collectAsStateWithLifecycle()
+    val safetyCheckerEnabled = playerSettings.streamLinkSafetyCheckerEnabled
+    var safetyReport by remember(stream.url, stream.infoHash, stream.externalUrl, safetyCheckerEnabled) {
+        mutableStateOf(
+            if (safetyCheckerEnabled) StreamLinkSafetyChecker.quickEvaluate(stream) else null
+        )
+    }
+    LaunchedEffect(stream.url, stream.infoHash, stream.externalUrl, safetyCheckerEnabled) {
+        if (safetyCheckerEnabled) {
+            safetyReport = StreamLinkSafetyChecker.inspect(stream)
+        } else {
+            safetyReport = null
+        }
+    }
     val partyLabel = if (isCurrent) null else LocalStreamHighlight.current(stream)
     val cardShape = RoundedCornerShape(12.dp)
     val badgeImages = stream.badges.filter { it.imageURL.isNotBlank() }
@@ -165,6 +185,12 @@ internal fun StreamCard(
                     stream = stream,
                     showFileSizeBadges = showFileSizeBadges,
                 )
+            }
+
+            val activeSafety = safetyReport
+            if (safetyCheckerEnabled && activeSafety != null) {
+                Spacer(modifier = Modifier.height(5.dp))
+                StreamSafetyStatusBadge(report = activeSafety)
             }
         }
 
@@ -320,4 +346,43 @@ private fun StreamItem.instantServiceLabel(): String? {
         .ifBlank { status.providerName.trim() }
         .ifBlank { DebridProviders.displayName(status.providerId) }
     return "- $providerLabel Instant"
+}
+
+
+@Composable
+private fun StreamSafetyStatusBadge(report: StreamSafetyReport) {
+    val (bgColor, fgColor) = when (report.level) {
+        StreamSafetyLevel.SAFE -> Color(0xFF1B5E20).copy(alpha = 0.35f) to Color(0xFF81C784)
+        StreamSafetyLevel.CHECKING -> Color(0xFF37474F).copy(alpha = 0.45f) to Color(0xFFB0BEC5)
+        StreamSafetyLevel.CAUTION -> Color(0xFFE65100).copy(alpha = 0.32f) to Color(0xFFFFB74D)
+        StreamSafetyLevel.DANGER -> Color(0xFFB71C1C).copy(alpha = 0.40f) to Color(0xFFE57373)
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(bgColor)
+                .padding(horizontal = 7.dp, vertical = 2.dp),
+        ) {
+            Text(
+                text = report.badgeText,
+                color = fgColor,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text = report.detailText,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 10.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
 }
